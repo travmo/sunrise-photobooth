@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#5C1A2E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Sunrise PFO Photo Booth</title>
+<style>
+  :root { --maroon:#5C1A2E; --gold:#C9A227; --ink:#1b1b1b; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--maroon); color:#fff;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  body { display:flex; flex-direction:column; align-items:center; overflow:hidden;
+    padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom); }
+  .screen { display:none; width:100%; max-width:520px; flex:1; flex-direction:column; align-items:center; justify-content:center; gap:16px; }
+  .screen.on { display:flex; }
+  h1 { color:var(--gold); margin:0; font-size:34px; text-align:center; letter-spacing:.5px; }
+  p { margin:0; text-align:center; line-height:1.4; opacity:.9; }
+  .small { font-size:13px; opacity:.7; }
+  button { font:inherit; font-weight:700; border:0; border-radius:999px; padding:16px 28px; font-size:19px; cursor:pointer; }
+  .primary { background:var(--gold); color:var(--maroon); }
+  .ghost { background:rgba(255,255,255,.15); color:#fff; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+
+  .stage { position:relative; width:100%; aspect-ratio:3/4; max-height:68vh; border-radius:12px; overflow:hidden; background:#000; box-shadow:0 0 0 3px rgba(255,255,255,.3); }
+  .stage video, .stage img.overlay, .stage img.shot { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .stage video.mirror { transform:scaleX(-1); }
+  .stage img.overlay { pointer-events:none; }
+  #count { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:clamp(80px,40vw,200px); font-weight:800; color:#fff; text-shadow:0 4px 30px rgba(0,0,0,.6); pointer-events:none; }
+  #flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; transition:opacity .35s; }
+  #flash.go { opacity:1; transition:none; }
+
+  .frames { display:flex; gap:10px; overflow-x:auto; width:100%; padding:4px 2px; }
+  .frames button { flex:0 0 auto; padding:8px 14px; font-size:15px; background:rgba(255,255,255,.15); color:#fff; }
+  .frames button.sel { background:var(--gold); color:var(--maroon); }
+
+  .thumbs { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; width:100%; }
+  .thumbs img { width:100%; border-radius:8px; border:4px solid transparent; }
+  .thumbs img.sel { border-color:var(--gold); }
+  #final { width:100%; max-height:58vh; object-fit:contain; border-radius:10px; }
+</style>
+</head>
+<body>
+
+<!-- 1. Welcome -->
+<section class="screen on" id="s-welcome">
+  <h1 id="title">Photo Booth</h1>
+  <p>Tap start, pick a frame, then set your phone in the dock facing you. You get a 10 second countdown and 3 shots.</p>
+  <button class="primary" id="btn-start">Start</button>
+  <p class="small">Your photos stay on your phone. Nothing is uploaded.</p>
+</section>
+
+<!-- 2. Camera -->
+<section class="screen" id="s-camera">
+  <div class="frames" id="frames"></div>
+  <div class="stage">
+    <video id="video" playsinline muted autoplay></video>
+    <img class="overlay" id="overlay" alt="">
+    <div id="count"></div>
+    <div id="flash"></div>
+  </div>
+  <div class="row">
+    <button class="ghost" id="btn-flip">Flip camera</button>
+    <button class="primary" id="btn-shoot">Take photos</button>
+  </div>
+</section>
+
+<!-- 3. Pick -->
+<section class="screen" id="s-pick">
+  <h1>Pick your favorite</h1>
+  <img id="final" alt="Your photo">
+  <div class="thumbs" id="thumbs"></div>
+  <div class="row">
+    <button class="primary" id="btn-save">Save photo</button>
+    <button class="ghost" id="btn-again">Retake</button>
+  </div>
+  <p class="small" id="save-hint">On iPhone, tap Save Image in the menu that pops up.</p>
+</section>
+
+<canvas id="canvas" hidden></canvas>
+
+<script>
+const OUT_W = 1080, OUT_H = 1440;     // saved photo size (3:4 portrait)
+const COUNTDOWN = +(new URLSearchParams(location.search).get("cd") || 10), SHOTS = 3, BETWEEN = 3;
+
+const $ = id => document.getElementById(id);
+const video = $('video'), overlay = $('overlay'), canvas = $('canvas');
+let frames = [], frameImg = null, facing = 'user', stream = null, shots = [], chosen = 0, wakeLock = null, busy = false;
+
+function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+
+// ---- Load frame list ----
+fetch('frames/frames.json', {cache:'no-store'}).then(r => r.json()).then(cfg => {
+  if (cfg.event) { $('title').textContent = cfg.event; document.title = cfg.event; }
+  frames = cfg.frames || [];
+  const box = $('frames');
+  frames.forEach((f, i) => {
+    const b = document.createElement('button');
+    b.textContent = f.name;
+    b.onclick = () => pickFrame(i);
+    box.appendChild(b);
+  });
+  if (frames.length < 2) box.style.display = 'none';
+  if (frames.length) pickFrame(0);
+}).catch(() => {});
+
+function pickFrame(i){
+  [...$('frames').children].forEach((b, j) => b.classList.toggle('sel', i === j));
+  const img = new Image();
+  img.onload = () => { frameImg = img; };
+  img.src = 'frames/' + frames[i].file;
+  overlay.src = img.src;
+}
+
+// ---- Camera ----
+async function startCamera(){
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({
+    audio:false,
+    video:{ facingMode:facing, width:{ideal:1920}, height:{ideal:1440} }
+  });
+  video.srcObject = stream;
+  video.classList.toggle('mirror', facing === 'user');
+  await video.play();
+}
+
+$('btn-start').onclick = async () => {
+  unlockAudio();
+  try {
+    await startCamera();
+    show('s-camera');
+    try { wakeLock = await navigator.wakeLock?.request('screen'); } catch(e){}
+  } catch (e) {
+    alert('Camera access is needed for the photo booth. Check that this page is allowed to use the camera, then try again.');
+  }
+};
+$('btn-flip').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; await startCamera(); };
+
+// ---- Sound ----
+let actx;
+function unlockAudio(){ try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch(e){} }
+function beep(freq = 880, ms = 120){
+  if (!actx) return;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.value = freq; o.connect(g); g.connect(actx.destination);
+  g.gain.setValueAtTime(.25, actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + ms/1000);
+  o.start(); o.stop(actx.currentTime + ms/1000);
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function countdown(n){
+  for (let i = n; i > 0; i--) {
+    $('count').textContent = i;
+    beep(i <= 3 ? 1200 : 800);
+    await sleep(1000);
+  }
+  $('count').textContent = '';
+}
+
+// ---- Capture ----
+function capture(){
+  const c = canvas; c.width = OUT_W; c.height = OUT_H;
+  const ctx = c.getContext('2d');
+  const vw = video.videoWidth, vh = video.videoHeight;
+  // cover-crop the video into 3:4
+  const scale = Math.max(OUT_W / vw, OUT_H / vh);
+  const dw = vw * scale, dh = vh * scale;
+  ctx.save();
+  // saved photo is NOT mirrored, so text on shirts reads correctly
+  ctx.drawImage(video, (OUT_W - dw) / 2, (OUT_H - dh) / 2, dw, dh);
+  ctx.restore();
+  if (frameImg) ctx.drawImage(frameImg, 0, 0, OUT_W, OUT_H);
+  return c.toDataURL('image/jpeg', 0.92);
+}
+
+$('btn-shoot').onclick = async () => {
+  if (busy) return; busy = true;
+  unlockAudio();
+  shots = [];
+  await countdown(COUNTDOWN);
+  for (let s = 0; s < SHOTS; s++) {
+    if (s > 0) await countdown(BETWEEN);
+    shots.push(capture());
+    beep(1500, 200);
+    $('flash').classList.add('go'); await sleep(60); $('flash').classList.remove('go');
+    await sleep(400);
+  }
+  busy = false;
+  showPick();
+};
+
+function showPick(){
+  const t = $('thumbs'); t.innerHTML = '';
+  shots.forEach((src, i) => {
+    const img = document.createElement('img');
+    img.src = src; img.onclick = () => choose(i);
+    t.appendChild(img);
+  });
+  choose(0);
+  show('s-pick');
+}
+function choose(i){
+  chosen = i; $('final').src = shots[i];
+  [...$('thumbs').children].forEach((im, j) => im.classList.toggle('sel', i === j));
+}
+
+// ---- Save ----
+$('btn-save').onclick = async () => {
+  const blob = await (await fetch(shots[chosen])).blob();
+  const name = 'sunrise-pfo-' + Date.now() + '.jpg';
+  const file = new File([blob], name, { type:'image/jpeg' });
+  if (navigator.canShare && navigator.canShare({ files:[file] })) {
+    try { await navigator.share({ files:[file] }); return; } catch(e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+};
+$('btn-again').onclick = () => show('s-camera');
+
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'visible' && wakeLock !== null) {
+    try { wakeLock = await navigator.wakeLock?.request('screen'); } catch(e){}
+  }
+});
+</script>
+</body>
+</html>

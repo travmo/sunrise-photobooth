@@ -1,0 +1,7 @@
+{
+  "event": "Sunrise PFO Photo Booth",
+  "frames": [
+    { "name": "Fall Festival", "file": "fall-festival.png" },
+    { "name": "Spartans", "file": "spartans.png" }
+  ]
+}
