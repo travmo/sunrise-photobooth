@@ -1,7 +1,17 @@
 {
   "event": "Sunrise PFO Photo Booth",
   "frames": [
-    { "name": "Fall Festival", "file": "fall-festival.png" },
-    { "name": "Spartans", "file": "spartans.png" }
+    {
+      "name": "Frozen Holiday Party",
+      "file": "frozen_holiday_party_frame.png"
+    },
+    {
+      "name": "Fall Festival",
+      "file": "fall-festival.png"
+    },
+    {
+      "name": "Spartans",
+      "file": "spartans.png"
+    }
   ]
 }
