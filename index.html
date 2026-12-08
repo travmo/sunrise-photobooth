@@ -2,59 +2,77 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#5C1A2E">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Sunrise PFO Photo Booth</title>
 <style>
-  :root { --maroon:#5C1A2E; --gold:#C9A227; --ink:#1b1b1b; }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; height:100%; background:var(--maroon); color:#fff;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
-  body { display:flex; flex-direction:column; align-items:center; overflow:hidden;
-    padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom); }
-  .screen { display:none; width:100%; max-width:520px; flex:1; flex-direction:column; align-items:center; justify-content:center; gap:16px; }
-  .screen.on { display:flex; }
-  h1 { color:var(--gold); margin:0; font-size:34px; text-align:center; letter-spacing:.5px; }
-  p { margin:0; text-align:center; line-height:1.4; opacity:.9; }
-  .small { font-size:13px; opacity:.7; }
-  button { font:inherit; font-weight:700; border:0; border-radius:999px; padding:16px 28px; font-size:19px; cursor:pointer; }
-  .primary { background:var(--gold); color:var(--maroon); }
-  .ghost { background:rgba(255,255,255,.15); color:#fff; }
-  .row { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
-
-  .stage { position:relative; width:100%; aspect-ratio:3/4; max-height:68vh; border-radius:12px; overflow:hidden; background:#000; box-shadow:0 0 0 3px rgba(255,255,255,.3); }
-  .stage video, .stage img.overlay, .stage img.shot { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-  .stage video.mirror { transform:scaleX(-1); }
-  .stage img.overlay { pointer-events:none; }
-  #count { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
-    font-size:clamp(80px,40vw,200px); font-weight:800; color:#fff; text-shadow:0 4px 30px rgba(0,0,0,.6); pointer-events:none; }
-  #flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; transition:opacity .35s; }
-  #flash.go { opacity:1; transition:none; }
-
-  .frames { display:flex; gap:10px; overflow-x:auto; width:100%; padding:4px 2px; }
-  .frames button { flex:0 0 auto; padding:8px 14px; font-size:15px; background:rgba(255,255,255,.15); color:#fff; }
-  .frames button.sel { background:var(--gold); color:var(--maroon); }
-
-  .thumbs { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; width:100%; }
-  .thumbs img { width:100%; border-radius:8px; border:4px solid transparent; }
-  .thumbs img.sel { border-color:var(--gold); }
-  #final { width:100%; max-height:58vh; object-fit:contain; border-radius:10px; }
+:root{--maroon:#5c1a2e;--maroon-dark:#39101e;--gold:#f2c34d;--ink:#301d28;--muted:#655562;--paper:#fffdfa;--ice:#e6f3fa;--line:#e6dbe0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{min-height:100%;background:#f9f5f3}
+body{margin:0;min-height:100vh;min-height:100dvh;color:var(--ink);font-family:Montserrat,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 85% 0%,#f1dce5 0,transparent 42%),linear-gradient(160deg,#fffdfa,#f6ecef);display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top) 16px max(12px,env(safe-area-inset-bottom));}
+body.winter{background:radial-gradient(ellipse at 90% 4%,#cfe8fa 0,transparent 44%),linear-gradient(160deg,#fdfdff,#e8f1fa 65%,#f3e8ed)}
+.brand{width:100%;max-width:520px;display:flex;align-items:center;gap:12px;padding:14px 2px 10px;flex-shrink:0;border-bottom:1px solid #5c1a2e20}
+.brand-mark{width:44px;height:44px;flex:none;border-radius:14px;background:var(--maroon);display:grid;place-items:center;box-shadow:0 4px 12px #5c1a2e20}
+.brand-mark svg{width:31px;height:31px}
+.brand-copy{flex:1;line-height:1.15}.brand-copy strong{font-size:15px;color:var(--maroon);display:block;letter-spacing:-.25px}.brand-copy span{font-size:11px;color:var(--muted);letter-spacing:.8px;text-transform:uppercase;font-weight:700}
+.brand-tag{font-size:11px;font-weight:750;color:var(--maroon);background:#fff9eb;border:1px solid #e7c96d;border-radius:100px;padding:6px 9px;white-space:nowrap}
+.screen{display:none;width:100%;max-width:520px;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px 0}.screen.on{display:flex}
+h1{font-size:clamp(26px,6.5vw,38px);letter-spacing:-1.2px;line-height:1.08;color:var(--maroon);margin:0;text-align:center}
+p{margin:0;text-align:center;line-height:1.45}.small{font-size:12px;color:var(--muted)}
+.eyebrow{text-transform:uppercase;font-size:11px;font-weight:800;letter-spacing:2px;color:var(--maroon)}
+.welcome-copy{max-width:370px;color:var(--muted);font-size:15px}
+.hero{width:min(53vw,190px);aspect-ratio:3/4;position:relative;display:grid;place-items:center;background:linear-gradient(155deg,#d8edf7,#a9c6dc);border-radius:10px;box-shadow:0 12px 30px #5c1a2e25;overflow:hidden;isolation:isolate}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.hero span{font-size:12px;color:#315573;font-weight:700;text-align:center;padding:24px;line-height:1.35}
+.steps{display:flex;width:100%;max-width:400px;justify-content:space-between;gap:6px;padding:11px 6px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.steps span{flex:1;text-align:center;font-size:12px;font-weight:650;color:var(--muted)}.steps b{display:block;color:var(--maroon);font-size:15px;margin-bottom:3px}
+button{font:inherit;font-size:15px;font-weight:750;border:0;border-radius:14px;padding:13px 18px;min-height:48px;cursor:pointer;transition:transform .12s,opacity .12s}
+button:active:not(:disabled){transform:scale(.98)}button:disabled{opacity:.5;cursor:default}button:focus-visible{outline:3px solid #2777a3;outline-offset:3px}
+.primary{background:var(--maroon);color:#fff;box-shadow:0 4px 0 var(--maroon-dark),0 8px 20px #5c1a2e20}.primary .accent{color:var(--gold)}
+.ghost{background:#ffffffb8;color:var(--maroon);border:1px solid #5c1a2e30}.wide{width:100%;max-width:400px;font-size:18px;padding:16px}
+.row{display:flex;gap:10px;width:100%;justify-content:center}.row .primary{flex:1}.row .ghost{flex:0 0 auto}
+.camera-title{display:flex;width:100%;align-items:baseline;justify-content:space-between;gap:8px}.camera-title strong{font-size:15px;color:var(--maroon)}.camera-title span{font-size:12px;color:var(--muted);text-align:right}
+.stage{position:relative;width:min(100%,420px);width:min(100%,420px,calc((100dvh - 310px) * .75));min-width:min(100%,190px);aspect-ratio:3/4;flex:none;border-radius:12px;overflow:hidden;background:#16161c;box-shadow:0 0 0 2px #fff,0 0 0 3px #5c1a2e30,0 10px 25px #21334426}
+.stage video,.stage img.overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.stage img.overlay{object-fit:fill;pointer-events:none}.stage video.mirror{transform:scaleX(-1)}
+#count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(65px,28vw,155px);font-weight:850;color:#fff;text-shadow:0 4px 30px #000b;pointer-events:none}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}#flash.go{opacity:1;transition:none}
+.frames{display:flex;gap:8px;overflow-x:auto;width:100%;padding:4px 2px 6px;scrollbar-width:thin}
+.frames button{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:5px 10px 5px 5px;min-height:48px;border:1px solid #5c1a2e24;border-radius:10px;background:#ffffffb8;color:var(--maroon);font-size:11px;text-align:left}
+.frames button img{width:30px;height:40px;object-fit:contain;background:#d2e3ee;border-radius:4px}.frames button span{max-width:92px;line-height:1.2}
+.frames button.sel{background:var(--maroon);color:#fff;border-color:var(--maroon);box-shadow:0 0 0 2px var(--gold)}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:360px}
+.thumbs button{padding:3px;background:#fff;border:2px solid #e3d9de;min-height:0;border-radius:10px;overflow:hidden;display:block}
+.thumbs button.sel{border-color:var(--maroon);box-shadow:0 0 0 2px var(--gold)}.thumbs img{display:block;width:100%;aspect-ratio:3/4;object-fit:contain;border-radius:5px}
+#final{width:auto;max-width:100%;max-height:43vh;max-height:43dvh;object-fit:contain;border-radius:10px;box-shadow:0 8px 22px #5c1a2e22}
+.privacy{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-size:11px;text-align:center}.privacy svg{flex:none}
+.footer{font-size:10px;text-align:center;color:var(--muted);padding:5px 0;letter-spacing:.5px}.footer a{color:var(--maroon);font-weight:700;text-decoration:none}
+@media(max-height:740px){.screen{padding:9px 0;gap:9px}.brand{padding:8px 2px}.brand-mark{width:37px;height:37px}.hero{width:130px}.stage{width:min(100%,380px,calc((100dvh - 275px) * .75))}.steps{padding:7px 4px}.footer{display:none}button{min-height:44px;padding:10px 14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
+<header class="brand">
+  <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M9 27a11 11 0 0 1 22 0" fill="#f2c34d"/><path d="M5 29h30M20 4v6M7 10l5 5M33 10l-5 5M3 21l6 1M37 21l-6 1" stroke="#f2c34d" stroke-width="2.7" stroke-linecap="round"/><path d="M10 34h20" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div>
+  <div class="brand-copy"><strong>Sunrise Elementary PFO</strong><span>Spartan snapshots</span></div>
+  <span class="brand-tag">Photo booth</span>
+</header>
 
 <!-- 1. Welcome -->
 <section class="screen on" id="s-welcome">
-  <h1 id="title">Photo Booth</h1>
-  <p>Tap start, pick a frame, then set your phone in the dock facing you. You get a 10 second countdown and 3 shots.</p>
-  <button class="primary" id="btn-start">Start</button>
-  <p class="small">Your photos stay on your phone. Nothing is uploaded.</p>
+  <p class="eyebrow" id="event-label">Sunrise Spartans</p>
+  <h1 id="title">Make a memory.</h1>
+  <p class="welcome-copy">A little school spirit. A lot of smiles. Take home a keepsake from your day at Sunrise.</p>
+  <div class="hero" aria-hidden="true"><span>Your family photo goes here</span><img id="hero-frame" alt="" hidden></div>
+  <div class="steps"><span><b>1</b>Choose a frame</span><span><b>2</b>Strike a pose</span><span><b>3</b>Save a memory</span></div>
+  <button class="primary wide" id="btn-start" disabled>Start photo booth <span class="accent">→</span></button>
+  <p class="privacy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Your photos stay on your device. Nothing is uploaded.</p>
+  <p class="small" id="load-status" role="status"></p>
 </section>
 
 <!-- 2. Camera -->
 <section class="screen" id="s-camera">
-  <div class="frames" id="frames"></div>
+  <div class="camera-title"><strong>Choose your frame</strong><span id="camera-status" role="status">Get everyone in the picture!</span></div>
+  <div class="frames" id="frames" aria-label="Photo frames"></div>
   <div class="stage">
     <video id="video" playsinline muted autoplay></video>
     <img class="overlay" id="overlay" alt="">
@@ -63,22 +81,24 @@
   </div>
   <div class="row">
     <button class="ghost" id="btn-flip">Flip camera</button>
-    <button class="primary" id="btn-shoot">Take photos</button>
+    <button class="primary" id="btn-shoot" disabled>Take 3 photos <span class="accent">✦</span></button>
   </div>
 </section>
 
 <!-- 3. Pick -->
 <section class="screen" id="s-pick">
-  <h1>Pick your favorite</h1>
+  <p class="eyebrow">Your Sunrise memories</p>
+  <h1>Pick your favorite!</h1>
   <img id="final" alt="Your photo">
   <div class="thumbs" id="thumbs"></div>
   <div class="row">
-    <button class="primary" id="btn-save">Save photo</button>
+    <button class="primary" id="btn-save">Save my photo</button>
     <button class="ghost" id="btn-again">Retake</button>
   </div>
   <p class="small" id="save-hint">On iPhone, tap Save Image in the menu that pops up.</p>
 </section>
 
+<footer class="footer">Made for our Spartan families · <a href="https://sunrisepfo.org/" target="_blank" rel="noopener noreferrer">sunrisepfo.org</a></footer>
 <canvas id="canvas" hidden></canvas>
 
 <script>
@@ -87,32 +107,107 @@ const COUNTDOWN = +(new URLSearchParams(location.search).get("cd") || 10), SHOTS
 
 const $ = id => document.getElementById(id);
 const video = $('video'), overlay = $('overlay'), canvas = $('canvas');
+let frameReady = false, selectionToken = 0; const processedFrames = new Map();
 let frames = [], frameImg = null, facing = 'user', stream = null, shots = [], chosen = 0, wakeLock = null, busy = false;
 
 function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
 
-// ---- Load frame list ----
-fetch('frames/frames.json', {cache:'no-store'}).then(r => r.json()).then(cfg => {
-  if (cfg.event) { $('title').textContent = cfg.event; document.title = cfg.event; }
-  frames = cfg.frames || [];
-  const box = $('frames');
-  frames.forEach((f, i) => {
-    const b = document.createElement('button');
-    b.textContent = f.name;
-    b.onclick = () => pickFrame(i);
-    box.appendChild(b);
-  });
-  if (frames.length < 2) box.style.display = 'none';
-  if (frames.length) pickFrame(0);
-}).catch(() => {});
-
-function pickFrame(i){
-  [...$('frames').children].forEach((b, j) => b.classList.toggle('sel', i === j));
-  const img = new Image();
-  img.onload = () => { frameImg = img; };
-  img.src = 'frames/' + frames[i].file;
-  overlay.src = img.src;
+// ---- Load frames and finish the outer edge of the winter overlay ----
+// Keep the central transparent photo opening; cover exterior transparency only.
+// The original PNG remains untouched in the repository.
+function finishWinterFrame(img){
+  const c=document.createElement('canvas'), w=img.naturalWidth, h=img.naturalHeight;
+  c.width=w;c.height=h;
+  const ctx=c.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(img,0,0);
+  const rgba=ctx.getImageData(0,0,w,h).data, n=w*h;
+  const inside=new Uint8Array(n), queue=new Int32Array(n);
+  let head=0,tail=0;
+  const seed=Math.floor(h/2)*w+Math.floor(w/2);
+  if(rgba[seed*4+3]>=250)return img;
+  function visit(p){if(!inside[p]&&rgba[p*4+3]<250){inside[p]=1;queue[tail++]=p;}}
+  visit(seed);
+  // A connected component from the center identifies the actual photo window.
+  // If a future image has an opening connected to the edges, don't guess.
+  while(head<tail){
+    const p=queue[head++], x=p%w,y=Math.floor(p/w);
+    if(x===0||x===w-1||y===0||y===h-1)return img;
+    visit(p-1);visit(p+1);visit(p-w);visit(p+w);
+  }
+  const bg=ctx.createLinearGradient(0,0,w,h);
+  bg.addColorStop(0,'#dceefa');bg.addColorStop(.45,'#b6d4ea');bg.addColorStop(1,'#e9e2f2');
+  ctx.clearRect(0,0,w,h);ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  const mask=document.createElement('canvas');mask.width=w;mask.height=h;
+  const m=mask.getContext('2d'), pixels=m.createImageData(w,h);
+  for(let i=0;i<n;i++)if(inside[i])pixels.data[i*4+3]=255;
+  m.putImageData(pixels,0,0);
+  ctx.globalCompositeOperation='destination-out';ctx.drawImage(mask,0,0);
+  ctx.globalCompositeOperation='source-over';ctx.drawImage(img,0,0);
+  return c;
 }
+function prepareFrame(f){
+  if(processedFrames.has(f.file))return processedFrames.get(f.file);
+  const task=new Promise((resolve,reject)=>{
+    const img=new Image();
+    img.onload=()=>{
+      try{
+        const art=f.file==='frozen_holiday_party_frame.png'?finishWinterFrame(img):img;
+        resolve({art,src:art===img?img.src:art.toDataURL('image/png')});
+      }catch(e){reject(e)}
+    };
+    img.onerror=()=>reject(new Error('Frame could not load'));
+    img.src='frames/'+f.file;
+  });
+  processedFrames.set(f.file,task);
+  task.catch(()=>processedFrames.delete(f.file));
+  return task;
+}
+function refreshControls(){
+  $('btn-shoot').disabled=busy||!frameReady;
+  $('btn-flip').disabled=busy;
+  [...$('frames').children].forEach(b=>b.disabled=busy);
+}
+async function pickFrame(i){
+  if(busy||!frames[i])return;
+  const token=++selectionToken;
+  frameReady=false;frameImg=null;refreshControls();
+  $('camera-status').textContent='Loading frame…';
+  [...$('frames').children].forEach((b,j)=>{
+    b.classList.toggle('sel',i===j);b.setAttribute('aria-pressed',String(i===j));
+  });
+  try{
+    const result=await prepareFrame(frames[i]);
+    if(token!==selectionToken)return;
+    frameImg=result.art;overlay.src=result.src;frameReady=true;
+    const thumb=$('frames').children[i]?.querySelector('img');if(thumb)thumb.src=result.src;
+    $('camera-status').textContent='Get everyone in the picture!';
+    if(i===0){$('hero-frame').src=result.src;$('hero-frame').hidden=false;}
+    $('btn-start').disabled=false;$('load-status').textContent='';
+  }catch(e){
+    if(token!==selectionToken)return;
+    $('camera-status').textContent='Frame unavailable. Try another.';
+    $('load-status').textContent='Could not load this frame. Refresh to retry.';
+  }finally{if(token===selectionToken)refreshControls();}
+}
+fetch('frames/frames.json',{cache:'no-store'}).then(r=>{
+  if(!r.ok)throw new Error('Unable to load frames');return r.json();
+}).then(cfg=>{
+  document.title=cfg.event||'Sunrise PFO Photo Booth';
+  frames=cfg.frames||[];
+  if(!frames.length)throw new Error('No frames');
+  if(frames[0].file==='frozen_holiday_party_frame.png'){
+    document.body.classList.add('winter');
+    $('event-label').textContent='Frozen Holiday Party • 2026';
+  }
+  frames.forEach((f,i)=>{
+    const b=document.createElement('button'),img=document.createElement('img'),label=document.createElement('span');
+    img.src='frames/'+f.file;img.alt='';label.textContent=f.name;
+    b.type='button';b.setAttribute('aria-pressed','false');
+    b.append(img,label);b.onclick=()=>pickFrame(i);$('frames').appendChild(b);
+  });
+  if(frames.length<2)$('frames').style.display='none';
+  pickFrame(0);
+}).catch(()=>{$('load-status').textContent='Could not load photo frames. Please refresh.';});
 
 // ---- Camera ----
 async function startCamera(){
@@ -127,16 +222,27 @@ async function startCamera(){
 }
 
 $('btn-start').onclick = async () => {
+  if (!frameReady) return;
+  $('btn-start').disabled=true;
   unlockAudio();
   try {
     await startCamera();
     show('s-camera');
     try { wakeLock = await navigator.wakeLock?.request('screen'); } catch(e){}
   } catch (e) {
+    $('btn-start').disabled=false;
     alert('Camera access is needed for the photo booth. Check that this page is allowed to use the camera, then try again.');
   }
 };
-$('btn-flip').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; await startCamera(); };
+$('btn-flip').onclick = async () => {
+  if(busy)return;
+  busy=true;refreshControls();
+  const previous=facing;facing=facing==='user'?'environment':'user';
+  try{await startCamera();}catch(e){
+    facing=previous;try{await startCamera();}catch(e){}
+    alert('Could not switch cameras.');
+  }finally{busy=false;refreshControls();}
+};
 
 // ---- Sound ----
 let actx;
@@ -177,34 +283,38 @@ function capture(){
 }
 
 $('btn-shoot').onclick = async () => {
-  if (busy) return; busy = true;
+  if (busy || !frameReady || !video.videoWidth) return; busy = true;refreshControls();
+  $('camera-status').textContent='Get ready to smile!';
   unlockAudio();
   shots = [];
   await countdown(COUNTDOWN);
   for (let s = 0; s < SHOTS; s++) {
+    $('camera-status').textContent='Photo '+(s+1)+' of '+SHOTS;
     if (s > 0) await countdown(BETWEEN);
     shots.push(capture());
     beep(1500, 200);
     $('flash').classList.add('go'); await sleep(60); $('flash').classList.remove('go');
     await sleep(400);
   }
-  busy = false;
+  busy = false;refreshControls();
+  $('camera-status').textContent='Get everyone in the picture!';
   showPick();
 };
 
 function showPick(){
   const t = $('thumbs'); t.innerHTML = '';
   shots.forEach((src, i) => {
-    const img = document.createElement('img');
-    img.src = src; img.onclick = () => choose(i);
-    t.appendChild(img);
+    const b=document.createElement('button'), img=document.createElement('img');
+    b.type='button';b.setAttribute('aria-label','Choose photo '+(i+1));
+    img.src=src;img.alt='Photo '+(i+1);b.onclick=()=>choose(i);
+    b.appendChild(img);t.appendChild(b);
   });
   choose(0);
   show('s-pick');
 }
 function choose(i){
   chosen = i; $('final').src = shots[i];
-  [...$('thumbs').children].forEach((im, j) => im.classList.toggle('sel', i === j));
+  [...$('thumbs').children].forEach((im,j)=>{im.classList.toggle('sel',i===j);im.setAttribute('aria-pressed',String(i===j));});
 }
 
 // ---- Save ----
@@ -216,7 +326,7 @@ $('btn-save').onclick = async () => {
     try { await navigator.share({ files:[file] }); return; } catch(e) { if (e.name === 'AbortError') return; }
   }
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  const url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 $('btn-again').onclick = () => show('s-camera');
 
